@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Capital Flow — track your expenses, stay on budget and understand your spending.">
+    <title>Dashboard - Capital Flow</title>
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103d35'/%3E%3Ctext x='16' y='22' font-size='17' font-weight='bold' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles/type.css">
+    <link rel="stylesheet" href="styles/modern.css">
+    <link rel="stylesheet" href="styles/icons.css">
+</head>
+
+<body class="workspace index">
+    <header class="rail">
+        <a href="index.html" class="logo"><span class="mark" aria-hidden="true"><b></b><b></b><b></b></span>Capital Flow</a>
+        <nav class="main-nav" aria-label="Main navigation">
+            <ul>
+                <li><a href="index.html" class="active" aria-current="page"><i aria-hidden="true" class="fas fa-chart-pie"></i>Overview</a></li>
+                <li><a href="view-expense.html" ><i aria-hidden="true" class="fas fa-receipt"></i>Expenses</a></li>
+                <li><a href="add-expense.html" ><i aria-hidden="true" class="fas fa-plus"></i>Add expense</a></li>
+                <li><a href="manage.html" ><i aria-hidden="true" class="fas fa-calendar-check"></i>Manage</a></li>
+            </ul>
+        </nav>
+        <div class="profile">
+            <div class="nav-user" hidden><span class="avatar"></span><div><strong class="nav-user-name"></strong><small>Personal account</small></div></div>
+            <a href="login.html" data-action="logout" aria-label="Log out" title="Log out"><i class="fas fa-right-from-bracket"></i></a>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="container">
+            <div class="dashboard-greeting">
+                <div><p id="overview-date"></p><h1>Overview</h1></div>
+                <div class="quick-actions">
+                    <a class="btn btn-outline" href="add-expense.html?source=upi"><i class="fas fa-receipt"></i> Paste UPI receipt</a>
+                    <a class="btn btn-primary" href="add-expense.html"><i class="fas fa-plus"></i> Add expense</a>
+                </div>
+            </div>
+            <div class="dashboard-grid">
+                <section class="card trend">
+                    <div class="split">
+                        <h2 class="card-title">Spending</h2>
+                        <select id="range" aria-label="Spending period">
+                            <option value="month">This month</option>
+                            <option value="week">Last 7 days</option>
+                            <option value="six">Last 6 months</option>
+                        </select>
+                    </div>
+                    <div class="figure" id="stat-month"></div><div class="stat-sub"></div>
+                    <div id="monthly-chart"></div>
+                    <div id="start" hidden>
+                        <div class="welcome-mark" aria-hidden="true"><i class="fas fa-receipt"></i></div>
+                        <h2>Record your first expense</h2>
+                        <p>Enter a purchase or paste a UPI receipt. Your spending chart and category totals will appear here.</p>
+                        <div class="quick-actions">
+                            <a href="add-expense.html" class="btn btn-primary"><i class="fas fa-plus"></i> Add expense</a>
+                            <a href="add-expense.html?source=upi" class="btn btn-outline">Paste UPI receipt</a>
+                        </div>
+                    </div>
+                    <div class="totals">
+                        <div>All-time spend<strong id="stat-total"></strong></div>
+                        <div>Transactions<strong id="stat-count"></strong></div>
+                        <div>Average expense<strong id="average"></strong></div>
+                    </div>
+                </section>
+                <section class="card budget-panel">
+                    <div class="split"><h2 class="card-title">Monthly budget</h2>
+                        <button id="edit-budget" class="btn btn-sm btn-outline" aria-controls="budget-editor" aria-expanded="false">Edit budget</button>
+                    </div>
+                    <div id="stat-budget" class="figure"></div><div class="stat-sub"></div>
+                    <div class="budget-usage" hidden><span>Budget used</span><strong id="usage"></strong></div>
+                    <div class="budget-progress"><div id="budget-bar" class="budget-progress-fill"></div></div>
+                    <p id="budget-status" class="budget-status" aria-live="polite"></p>
+                    <div id="budget-editor" hidden><div class="budget-row">
+                        <div class="form-group">
+                            <label for="budget-input">Budget amount (₹)</label>
+                            <input type="number" id="budget-input" class="form-control" min="0" step="0.01"
+                                inputmode="decimal" placeholder="e.g., 20000">
+                        </div>
+                        <button id="save-budget" class="btn btn-primary"><i class="fas fa-save"></i> Save</button>
+                    </div>
+                    </div>
+                    <img src="img/valley.svg" alt="">
+                </section>
+            </div>
+            <div class="first-links" hidden>
+                <a href="manage.html#monthly"><i class="fas fa-calendar-check"></i><div><strong>Monthly bills</strong><span>Keep track of rent and subscriptions</span></div><i class="fas fa-arrow-right"></i></a>
+                <a href="manage.html#categories"><i class="fas fa-bullseye"></i><div><strong>Category limits</strong><span>Set spending targets by category</span></div><i class="fas fa-arrow-right"></i></a>
+                <a href="manage.html#backups"><i class="fas fa-file-export"></i><div><strong>Restore a backup</strong><span>Import a Capital Flow JSON file</span></div><i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="dashboard-grid" id="activity">
+                <div class="sections" role="group" aria-label="Activity view">
+                    <button type="button" aria-pressed="true" data-view="recent">Recent expenses</button>
+                    <button type="button" aria-pressed="false" data-view="categories">Categories</button>
+                </div>
+                <div class="card">
+                    <div class="flex justify-between items-center gap-2 mb-2">
+                        <div>
+                            <h2 class="card-title">Recent expenses</h2>
+
+                        </div>
+                        <a href="view-expense.html" class="btn btn-outline btn-sm">View all</a>
+                    </div>
+                    <div id="recent-expenses"></div>
+                </div>
+
+                <section class="card breakdown">
+                    <div class="split">
+                        <h2 class="card-title">Categories</h2>
+                        <select id="period" aria-label="Category date range">
+                            <option value="all">All time</option>
+                            <option value="month">This month</option>
+                        </select>
+                    </div>
+                    <div class="donut-wrap">
+                        <div class="donut-chart" id="category-donut">
+                            <div class="donut-center"><strong id="donut-total"></strong><span>spent</span></div>
+                        </div>
+                        <div class="category-list" id="category-list"></div>
+                    </div>
+                </section>
+            
+            </div>
+        </div>
+    </main>
+
+    <script src="scripts/api.js"></script>
+    <script src="scripts/common.js"></script>
+    <script src="scripts/dashboard.js"></script>
+</body>
+
+</html>

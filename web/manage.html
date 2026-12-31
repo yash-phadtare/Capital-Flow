@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage your recurring bills, category limits and backups.">
+    <title>Manage - Capital Flow</title>
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103d35'/%3E%3Ctext x='16' y='22' font-size='17' font-weight='bold' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles/type.css">
+    <link rel="stylesheet" href="styles/modern.css">
+    <link rel="stylesheet" href="styles/icons.css">
+</head>
+
+<body class="workspace manage">
+    <header class="rail">
+        <a href="index.html" class="logo">
+<span class="mark" aria-hidden="true">
+<b>
+</b>
+<b>
+</b>
+<b>
+</b>
+</span>Capital Flow</a>
+        <nav class="main-nav" aria-label="Main navigation">
+            <ul>
+                <li>
+<a href="index.html" >
+<i aria-hidden="true" class="fas fa-chart-pie">
+</i>Overview</a>
+</li>
+                <li>
+<a href="view-expense.html" >
+<i aria-hidden="true" class="fas fa-receipt">
+</i>Expenses</a>
+</li>
+                <li>
+<a href="add-expense.html" >
+<i aria-hidden="true" class="fas fa-plus">
+</i>Add expense</a>
+</li>
+                <li>
+<a href="manage.html" class="active" aria-current="page">
+<i aria-hidden="true" class="fas fa-calendar-check">
+</i>Manage</a>
+</li>
+            </ul>
+        </nav>
+        <div class="profile">
+            <div class="nav-user" hidden>
+<span class="avatar">
+</span>
+<div>
+<strong class="nav-user-name">
+</strong>
+<small>Personal account</small>
+</div>
+</div>
+            <a href="login.html" data-action="logout" aria-label="Log out" title="Log out">
+<i class="fas fa-right-from-bracket">
+</i>
+</a>
+        </div>
+    </header>
+
+    <main class="main-content">
+<div class="container settings">
+<h1 class="page-title">Manage</h1>
+<nav class="sections" aria-label="Manage finances">
+    <a href="#monthly">Bills</a>
+    <a href="#categories">Limits</a>
+    <a href="#backups">Backups</a>
+</nav>
+<div class="planning">
+<div class="card mb-3" id="panel-monthly">
+<h2 class="card-title"><i class="fas fa-calendar-check"></i>Monthly bills</h2>
+<p class="card-subtitle">Mark a bill paid to record it as an expense for this month.</p>
+<div id="bills" class="mb-3">
+</div>
+<form id="bill-form">
+<h3>New bill</h3>
+<div class="form-grid">
+<div class="form-group">
+<label for="bname">Bill name</label>
+<input placeholder="e.g. Rent" id="bname" class="form-control" required maxlength="60">
+</div>
+<div class="form-group">
+<label for="bamount">Amount (₹)</label>
+<input placeholder="0.00" id="bamount" class="form-control" type="number" min="1" step="0.01" required>
+</div>
+<div class="form-group">
+<label for="bday">Due day (1-28)</label>
+<input placeholder="e.g. 5" id="bday" class="form-control" type="number" min="1" max="28" required>
+</div>
+<div class="form-group">
+<label for="bcat">Category</label>
+<select id="bcat" class="form-control">
+</select>
+</div>
+</div>
+<button class="btn btn-primary">Add bill</button>
+</form>
+</div>
+<div class="card mb-3" id="panel-categories">
+<h2 class="card-title"><i class="fas fa-bullseye"></i>Category limits</h2>
+<p class="card-subtitle">Track spending by category each month. Enter zero to remove a limit.</p>
+<div id="limits"></div>
+<form id="limit-form">
+<div class="form-grid">
+<div class="form-group">
+<label for="lcat">Category</label>
+<select id="lcat" class="form-control">
+</select>
+</div>
+<div class="form-group">
+<label for="lamount">Monthly limit (₹)</label>
+<input placeholder="0" id="lamount" class="form-control" type="number" min="0" required>
+</div>
+</div>
+<button class="btn btn-primary">Save limit</button>
+</form>
+
+</div>
+<div class="card" id="panel-backups">
+<h2 class="card-title"><i class="fas fa-file-export"></i>Backup and restore</h2>
+<p class="card-subtitle">Download your account data or restore a Capital Flow JSON backup.</p>
+<button id="backup" class="btn btn-secondary mb-2"><i class="fas fa-download"></i> Download backup</button>
+<div class="form-group">
+<label for="restore">Restore from backup</label>
+<input id="restore" class="form-control" type="file" accept=".json">
+</div>
+</div>
+</div>
+</div>
+</main>
+
+    <script src="scripts/api.js">
+</script>
+    <script src="scripts/common.js">
+</script>
+    <script src="scripts/manage.js">
+</script>
+</body>
+
+</html>

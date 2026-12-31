@@ -7,7 +7,8 @@
     const HAS_LETTER = /[a-zA-Z]/;
     const HAS_NUMBER = /[0-9]/;
 
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('ledger-ready', function () {
+        if (!CF.requireGuest()) return;
         const form = document.querySelector('.signup-form');
         form.addEventListener('submit', handleSubmit);
         setupPasswordToggle('password');
@@ -76,40 +77,6 @@
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
 
-        const users = CF.getUsers();
-        if (users.some(function (u) { return u.username.toLowerCase() === username.toLowerCase(); })) {
-            setFieldError('username', 'This username is already taken.');
-            return;
-        }
-        if (users.some(function (u) { return u.email.toLowerCase() === email.toLowerCase(); })) {
-            setFieldError('email', 'This email is already registered.');
-            return;
-        }
-
-        const submitBtn = form.querySelector('button[type="submit"]');
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Creating account...';
-
-        let credentials;
-        try {
-            credentials = await CF.hashPassword(password);
-        } catch (err) {
-            CF.toast('Could not secure your password in this browser. Try a modern browser.', 'error');
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Sign Up';
-            return;
-        }
-
-        users.push({
-            name: name,
-            email: email,
-            username: username,
-            salt: credentials.salt,
-            passwordHash: credentials.hash
-        });
-        CF.saveUsers(users);
-
-        CF.toast('Account created! You can now log in.', 'success');
-        setTimeout(function () { window.location.href = 'login.html'; }, 800);
+        await Ledger.authenticate('signup', { username, password, name, email }, form);
     }
 })();

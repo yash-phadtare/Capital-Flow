@@ -1,0 +1,24 @@
+# Local data, credentials and private exports
+.private/
+.secret
+.env
+.env.*
+!.env.example
+*.sqlite3*
+*.sqlite*
+*.db
+*.p12
+*.pem
+*.key
+capital-flow-*.json
+*.csv
+
+# Local dependencies, caches and build output
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.log
+.DS_Store
+Thumbs.db
+.testdeps/

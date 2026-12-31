@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Export old Capital Flow data</title>
+<link rel="stylesheet" href="styles/type.css">
+    <link rel="stylesheet" href="styles/modern.css">
+<main class="main-content">
+<div class="form-card">
+<h1>Export old Capital Flow data</h1>
+<p>Open this page in the browser profile and on the address used by the old app. It reads the signed-in user's local data and downloads a JSON backup. Keep this file private.</p>
+<p id="status" role="status"></p>
+<button type="button" class="btn btn-primary" disabled>Download backup</button>
+</div>
+</main>
+<script>
+const statusLine = document.querySelector('#status');
+const button = document.querySelector('button');
+try {
+    const user = localStorage.getItem('loggedInUser');
+    const read = key => JSON.parse(localStorage.getItem(key) || '{}')[user];
+    const data = {
+        expenses: read('expenses') || [],
+        cf_bills: read('cf_bills') || [],
+        cf_budgets: read('cf_budgets') || { monthly: 0 },
+        cf_catlimits: read('cf_catlimits') || {}
+    };
+    if (!user) throw Error();
+    statusLine.textContent = user + ' has ' + data.expenses.length + ' expenses and ' + data.cf_bills.length + ' bills.';
+    button.disabled = false;
+    button.onclick = () => {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
+        link.download = 'capital-flow-legacy.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+} catch {
+    statusLine.textContent = 'No readable signed-in legacy account found here. Use Manage in the original app to export a backup.';
+}
+</script>
+</html>

@@ -1,246 +1,57 @@
-# Capital Flow — Expense Tracker
+﻿# Capital Flow
 
-![Capital Flow Project Screenshot](https://github.com/yash-phadtare/Capital-Flow/blob/main/img/screenshot.png?raw=true)
+A personal expense tracker for Windows with a Django JSON API, SQLite, Waitress and a JavaScript frontend. The local server listens on 127.0.0.1 only.
 
-**Capital Flow** is a privacy-first expense management system built with **vanilla HTML, CSS, and JavaScript**. It runs entirely in the browser with no server or external database. All user data is stored locally in the browser using `localStorage`.
+## Project layout
 
-## ✨ Features
+- web/ contains the HTML, styles, scripts and artwork served by Django.
+- ledger/ contains the data models, API, migrations and backend tests.
+- .private/ holds the live database and Django secret. Keep it out of version control and shared archives.
+- .venv/ contains local Python dependencies. Exclude it when sharing source.
 
-### 🔐 Secure Authentication
+## Start
 
-- **Password hashing** using PBKDF2 with SHA-256, salted with 150,000 iterations via the Web Crypto API.
-- Passwords are never stored in plain text.
-- **Login rate limiting** with temporary account lockout after repeated failed attempts.
-- **24-hour session expiry** with automatic sign-out.
-- **Legacy account migration** — existing plaintext passwords are transparently upgraded to secure hashes on the next successful login.
-- Password visibility toggle for sign-in and account creation.
+Use PowerShell from Capital-Flow-main. The first four commands prepare a fresh checkout. The last command starts the app.
 
-### 📊 Dashboard & Analytics
+~~~powershell
+python -m venv .venv
+$python = ".\.venv\Scripts\python.exe"
+& $python -m pip install -r requirements.txt
+& $python manage.py migrate
+& .\.venv\Scripts\python.exe manage.py serve
+~~~
 
-- Total spending
-- Current month's spending
-- Total expense count
-- Average expense amount
-- Category-wise spending breakdown
-- Donut chart with ranked category legend
-- Monthly spending bar chart covering the last 6 months
-- Monthly budget tracking
-- Over-budget warning
-- Recent expenses preview
-
-### 💰 Expense Management
-
-- Add new expenses
-- Edit existing expenses
-- Delete expenses
-- Unique tamper-resistant expense record IDs
-- Search expenses
-- Filter by category
-- Sort table columns
-- Inline form validation
-- Clear and user-friendly error messages
-
-### 📥 Data Export
-
-- Export expenses as CSV
-- Export respects the currently active search and category filters
-- Formula-injection neutralization for improved spreadsheet safety
-
-### 🎨 UI/UX
-
-- Responsive design
-- Mobile navigation menu
-- Toast notifications
-- Confirmation dialogs
-- Accessible HTML markup
-- Password visibility controls
-- Clean and modern interface
+Open [Capital Flow](http://127.0.0.1:8000/) and sign up. Use the same hostname on future visits. Stop the server with Ctrl+C. Tested with Python 3.15. Opening the HTML files directly bypasses the API.
 
-## 🛠️ Technologies
+## Moving from the browser version
 
-- **HTML5** — Application structure
-- **CSS3** — Responsive UI and styling
-- **JavaScript (ES6+)** — Application logic
-- **Web Crypto API** — PBKDF2 password hashing
-- **localStorage** — Client-side data persistence
-- **Font Awesome 6** — Icons
-- **Google Fonts — Inter** — Typography
+1. Download a JSON backup from Manage in the original app. If the old browser still has a signed-in account, legacy-export.html can also export its data when opened on the same origin (scheme, host and port). Browsers may isolate individual file URLs.
+2. Create a new server account. The app never imports passwords or trusts a previous browser session.
+3. In Manage, choose the JSON under Restore from backup. Review the account first. Restore replaces all expenses, bills, limits and monthly budget in one transaction. Keep a separate backup before restoring. Duplicate UPI references or invalid entries reject the import.
+4. Check totals and history before discarding old data. Backups contain financial information in plain text.
 
-No frameworks, build tools, or backend dependencies are required.
+## Recording UPI spending
 
-## 🚀 Getting Started
+In Add Expense, select Paid through a UPI app. Paste a successful outgoing receipt or enter the details manually. Check the parsed fields and set the payment date and time before saving. The app stores the expense and optional reference. It does not read notifications, initiate payments or sync with banks. References are unique per account when supplied.
 
-### Prerequisites
+## Data and API
 
-You only need a modern web browser such as:
+- Django maintains password hashes, CSRF validation, expiring sessions and user identity. Login throttling uses a process-local cache.
+- GET /api/state returns the session profile, CSRF token, revision and signed-in user's records. The frontend loads the full ledger for local filtering, charts and CSV export.
+- POST /api/signup, /api/login and /api/logout manage authentication. POST /api/save accepts a revision, username and changes. The server selects the account from the session. A stale revision returns HTTP 409. Reload before retrying.
+- Expense and bill changes send changed records and removed keys. Marking a bill paid and creating its expense commit together. SQLite stores amounts as integer paise. Schema changes live in ledger/migrations.
+- For a full backup, stop the server and back up .private/ to an encrypted destination. Windows file permissions on the original folder do not protect copied data. Never send the database, secret or passwords with the source code. Never expose the project folder through a generic file server. The default configuration is intended for local use. Public hosting requires separate deployment work including HTTPS, secure cookies, shared rate limiting and operational backups.
 
-- Google Chrome
-- Microsoft Edge
-- Mozilla Firefox
-- Safari
+## Verification
 
-No server or package installation is required.
+~~~powershell
+& .\.venv\Scripts\python.exe manage.py test ledger
+& .\.venv\Scripts\python.exe -m pip install playwright==1.66.1
+& .\.venv\Scripts\python.exe manage.py test browser_test
+~~~
 
-### 1. Clone the Repository
+The optional browser test uses installed Microsoft Edge and a temporary test database.
 
-```bash
-git clone https://github.com/yash-phadtare/Capital-Flow.git
-cd Capital-Flow
-```
+## Credits
 
-### 2. Run the Application
-
-You can open `index.html` directly in your browser.
-
-Alternatively, use a simple local static server:
-
-```bash
-python -m http.server
-```
-
-Then open:
-
-```text
-http://localhost:8000
-```
-
-> **Tip:** Using a local server provides a smoother development experience and more closely resembles a real web deployment.
-
-## 📁 Project Structure
-
-```text
-Capital-Flow/
-│
-├── index.html                 # Dashboard
-├── login.html                 # Sign-in page
-├── signup.html                # Account creation
-├── add-expense.html           # Add expense form
-├── view-expense.html          # Expense management table
-│
-├── scripts/
-│   ├── common.js              # Shared storage, authentication,
-│   │                           # cryptography, notifications & helpers
-│   ├── login.js               # Login, password verification,
-│   │                           # rate limiting & legacy migration
-│   ├── signup.js              # Registration & password hashing
-│   ├── add-expense.js         # Add expense & validation
-│   ├── view-expense.js        # CRUD, search, filter, sorting & CSV export
-│   └── dashboard.js           # Analytics, charts & budget tracking
-│
-├── styles/
-│   └── modern.css             # Application-wide stylesheet
-│
-├── img/
-│   └── screenshot.png         # Project screenshot
-│
-└── LICENSE
-```
-
-## 📖 Usage
-
-### 1. Create an Account
-
-Open `signup.html` and create an account using:
-
-- Username
-- Email
-- Strong password
-
-### 2. Sign In
-
-Open `login.html` and sign in to access your dashboard.
-
-### 3. Add Expenses
-
-Use the **Add Expense** page or the dashboard shortcut to record a new expense.
-
-### 4. Manage Expenses
-
-Open **View Expenses** to:
-
-- Search expenses
-- Filter by category
-- Sort by different columns
-- Edit expenses
-- Delete expenses
-
-### 5. Track Your Budget
-
-Use the dashboard to monitor your monthly spending against your configured budget.
-
-### 6. Export Your Data
-
-Export your expenses as a CSV file whenever required. The export automatically respects the active search and filter settings.
-
-## 🔒 Security Notes
-
-> **Important:** Capital Flow is a client-side application and should be considered a demonstration project rather than a production-grade financial application.
-
-- Passwords are hashed using PBKDF2 through the Web Crypto API.
-- Authentication and expense data are handled entirely in the browser.
-- Data is scoped to the browser profile using `localStorage`.
-- Clearing browser data can permanently remove stored application data.
-- `localStorage` is **not encrypted storage** and should not be treated as a secure vault.
-- A production implementation should use a secure backend for authentication, authorization, database persistence, session management, and server-side validation.
-- Client-side security mechanisms alone cannot protect an application against a fully compromised browser environment.
-
-## 🌱 Future Improvements
-
-Potential future enhancements include:
-
-- Backend API integration
-- MySQL/PostgreSQL database
-- Secure server-side authentication
-- Multi-device synchronization
-- Advanced financial analytics
-- Recurring expenses
-- Income tracking
-- Multiple budgets
-- PDF reports
-- Cloud backup
-- Two-factor authentication
-- Dark mode
-- Progressive Web App (PWA) support
-
-## 🤝 Contributing
-
-Contributions are welcome!
-
-1. Fork the repository.
-2. Create a feature branch:
-
-```bash
-git checkout -b feature/your-feature
-```
-
-3. Commit your changes:
-
-```bash
-git commit -m "Add your feature"
-```
-
-4. Push the branch:
-
-```bash
-git push origin feature/your-feature
-```
-
-5. Open a Pull Request.
-
-## 📄 License
-
-This project is licensed under the **MIT License**.
-
-See the [`LICENSE`](LICENSE) file for details.
-
----
-
-## 👨‍💻 Author
-
-**Yash Phadtare**
-
-GitHub: [@yash-phadtare](https://github.com/yash-phadtare)
-
----
-
-⭐ If you find **Capital Flow** useful, consider giving the repository a star!
+[Yash Phadtare](https://github.com/yash-phadtare) · [MIT License](LICENSE)

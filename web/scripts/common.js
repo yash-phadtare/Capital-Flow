@@ -1,14 +1,10 @@
 /**
  * Capital Flow — Shared utilities & application core
- * Handles storage access, authentication/session, crypto, toasts,
+ * Handles storage access, authentication/session, toasts,
  * sanitization and the global navigation behaviour.
  */
 (function () {
     'use strict';
-
-    const SESSION_KEY = 'cf_session';
-    const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-    const PBKDF2_ITERATIONS = 150000;
 
     const CATEGORIES = [
         { name: 'Food & Dining', icon: 'fa-utensils', color: '#f59e0b' },
@@ -36,29 +32,14 @@
         }
     }
 
-    function getUsers() {
-        return safeParse(localStorage.getItem('users'), []);
-    }
-
-    function saveUsers(users) {
-        localStorage.setItem('users', JSON.stringify(users));
-    }
-
-    function getExpenses() {
-        return safeParse(localStorage.getItem('expenses'), {});
-    }
-
-    function saveExpenses(expenses) {
-        localStorage.setItem('expenses', JSON.stringify(expenses));
-    }
-
-    function getBudgets() {
-        return safeParse(localStorage.getItem('cf_budgets'), {});
-    }
-
-    function saveBudgets(budgets) {
-        localStorage.setItem('cf_budgets', JSON.stringify(budgets));
-    }
+    const getUser = Ledger.username;
+    const getUsers = () => [Ledger.load('user')];
+    const sessionIsValid = () => Boolean(getUser());
+    const logout = Ledger.logout;
+    const getExpenses = () => ({ [getUser()]: Ledger.load('expenses') });
+    const saveExpenses = data => Ledger.commit({ expenses: data[getUser()] });
+    const getBudgets = () => ({ [getUser()]: Ledger.load('cf_budgets') });
+    const saveBudgets = data => Ledger.commit({ cf_budgets: data[getUser()] });
 
     /* ---- HTML escaping (XSS protection) ---- */
     function escapeHtml(value) {
@@ -121,93 +102,8 @@
         return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
     }
 
-    /* ---- Crypto: PBKDF2 password hashing ---- */
-    function bytesToHex(bytes) {
-        return Array.prototype.map.call(bytes, function (b) {
-            return b.toString(16).padStart(2, '0');
-        }).join('');
-    }
-
-    function hexToBytes(hex) {
-        const out = new Uint8Array(hex.length / 2);
-        for (let i = 0; i < out.length; i++) {
-            out[i] = parseInt(hex.substr(i * 2, 2), 16);
-        }
-        return out;
-    }
-
-    async function deriveKey(password, saltHex) {
-        const encoder = new TextEncoder();
-        const keyMaterial = await crypto.subtle.importKey(
-            'raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']
-        );
-        const bits = await crypto.subtle.deriveBits(
-            {
-                name: 'PBKDF2',
-                salt: hexToBytes(saltHex),
-                iterations: PBKDF2_ITERATIONS,
-                hash: 'SHA-256'
-            },
-            keyMaterial,
-            256
-        );
-        return bytesToHex(new Uint8Array(bits));
-    }
-
-    async function hashPassword(password) {
-        const saltBytes = crypto.getRandomValues(new Uint8Array(16));
-        const salt = bytesToHex(saltBytes);
-        const hash = await deriveKey(password, salt);
-        return { salt: salt, hash: hash };
-    }
-
-    async function verifyPassword(password, user) {
-        if (user.passwordHash && user.salt) {
-            const hash = await deriveKey(password, user.salt);
-            return hash === user.passwordHash;
-        }
-        // Legacy plaintext account (migrated on next successful login)
-        return user.password === password;
-    }
-
-    /* ---- Authentication & session ---- */
-    function getUser() {
-        return localStorage.getItem('loggedInUser');
-    }
-
-    function sessionIsValid() {
-        const username = getUser();
-        if (!username) return false;
-        const session = safeParse(localStorage.getItem(SESSION_KEY), null);
-        if (!session || session.username !== username) return false;
-        return (Date.now() - Number(session.loginTime)) < SESSION_TTL_MS;
-    }
-
-    function startSession(username) {
-        localStorage.setItem('loggedInUser', username);
-        localStorage.setItem(SESSION_KEY, JSON.stringify({
-            username: username,
-            loginTime: Date.now()
-        }));
-    }
-
-    function clearSession() {
-        localStorage.removeItem('loggedInUser');
-        localStorage.removeItem(SESSION_KEY);
-    }
-
-    function logout() {
-        clearSession();
-        window.location.href = 'login.html';
-    }
-
-    /**
-     * Gate for pages that require an authenticated session.
-     * Returns the username when valid, otherwise redirects to login.
-     */
     function requireAuth() {
         if (!sessionIsValid()) {
-            clearSession();
             window.location.href = 'login.html?reason=expired';
             return null;
         }
@@ -292,21 +188,16 @@
     /* ---- Header / navigation wiring ---- */
     function setNavUser(name) {
         const el = document.querySelector('.nav-user-name');
-        if (el) el.textContent = name;
+        if (el) {
+            el.textContent = name;
+            document.querySelector('.avatar').textContent = name.slice(0, 1).toUpperCase();
+        }
         const userBadge = document.querySelector('.nav-user');
         if (userBadge && name) userBadge.hidden = false;
         if (userBadge && !name) userBadge.hidden = true;
     }
 
     function initNavigation() {
-        const toggle = document.querySelector('.mobile-menu-toggle');
-        const nav = document.querySelector('.main-nav');
-        if (toggle && nav) {
-            toggle.addEventListener('click', function () {
-                nav.classList.toggle('active');
-            });
-        }
-
         document.querySelectorAll('[data-action="logout"]').forEach(function (link) {
             link.addEventListener('click', function (e) {
                 e.preventDefault();
@@ -314,10 +205,6 @@
             });
         });
 
-        // Close the mobile menu when a nav link is clicked
-        nav && nav.addEventListener('click', function (e) {
-            if (e.target.closest('a')) nav.classList.remove('active');
-        });
     }
 
     function initFooterYear() {
@@ -344,7 +231,6 @@
         CATEGORIES: CATEGORIES,
         safeParse: safeParse,
         getUsers: getUsers,
-        saveUsers: saveUsers,
         getExpenses: getExpenses,
         saveExpenses: saveExpenses,
         getBudgets: getBudgets,
@@ -356,12 +242,8 @@
         categoryMeta: categoryMeta,
         categoryColor: categoryColor,
         categoryBadge: categoryBadge,
-        hashPassword: hashPassword,
-        verifyPassword: verifyPassword,
         getUser: getUser,
         sessionIsValid: sessionIsValid,
-        startSession: startSession,
-        clearSession: clearSession,
         logout: logout,
         requireAuth: requireAuth,
         requireGuest: requireGuest,
@@ -375,7 +257,7 @@
     };
 
     // Wire up global behaviours on every page
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('ledger-ready', function () {
         CF.initNavigation();
         CF.initFooterYear();
         if (CF.sessionIsValid()) {
@@ -384,4 +266,19 @@
             CF.setNavUser(displayName);
         }
     });
+})();
+/* ---- Shared expense and bill helpers ---- */
+(function () {
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    CF.today = function () {
+        const d = new Date();
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    };
+    CF.load = Ledger.load;
+    CF.store = (key, value) => Ledger.commit({ [key]: value });
+    CF.fillCategories = function (id) {
+        document.getElementById(id).innerHTML = CF.CATEGORIES.map(function (c) {
+            return '<option>' + CF.escapeHtml(c.name) + '</option>';
+        }).join('');
+    };
 })();
