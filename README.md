@@ -23,6 +23,21 @@ $python = ".\.venv\Scripts\python.exe"
 
 Open [Capital Flow](http://127.0.0.1:8000/) and sign up. Use the same hostname on future visits. Stop the server with Ctrl+C. Tested with Python 3.15. Opening the HTML files directly bypasses the API.
 
+## Deploy on Vercel
+
+Use the repository root and the Django framework preset. Leave the build command override off so vercel.json runs the migration script. Django exposes ledger.wsgi.application. The local Waitress and SQLite setup remains independent.
+
+1. Connect a managed PostgreSQL database in the Vercel project. Set DATABASE_URL to the provider's PostgreSQL connection URL. POSTGRES_URL is also accepted. Use separate databases for Preview and Production because the build applies migrations.
+2. Set DJANGO_SECRET_KEY to a new private random value for each environment. Generate one locally with the command below and keep the same value across redeployments. Never commit it.
+3. Keep Vercel system environment variables enabled. For custom domains or extra aliases set DJANGO_ALLOWED_HOSTS to a comma-separated list of hostnames without schemes or paths.
+4. Redeploy. The build runs migrations on the configured database. Without both required values the site returns HTTP 503 with a setup message. Verify sign-up and login after deployment.
+
+~~~powershell
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+~~~
+
+Local accounts and expenses are not uploaded. To transfer expenses, create a hosted account and restore your own backup through Manage. For a public launch, configure shared login throttling and operational backups.
+
 ## Moving from the browser version
 
 1. Download a JSON backup from Manage in the original app. If the old browser still has a signed-in account, legacy-export.html can also export its data when opened on the same origin (scheme, host and port). Browsers may isolate individual file URLs.

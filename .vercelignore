@@ -1,0 +1,10 @@
+.private/
+.venv/
+.testdeps/
+.env*
+.vercel/
+**/__pycache__/
+*.sqlite3*
+*.csv
+*.log
+capital-flow-*.json
