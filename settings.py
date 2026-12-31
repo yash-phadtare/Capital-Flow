@@ -11,8 +11,7 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 DEPLOYMENT_READY = True
 
 if ON_VERCEL:
-    import dj_database_url
-    from django.core.exceptions import ImproperlyConfigured
+    from ledger.deployment import postgres_config
 
     hosts = [os.getenv(key, "") for key in (
         "VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"
@@ -22,17 +21,10 @@ if ON_VERCEL:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    database_url = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL")
-    SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
-    DEPLOYMENT_READY = bool(SECRET_KEY and database_url)
+    database = postgres_config(os.environ)
+    SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "").strip()
+    DEPLOYMENT_READY = bool(SECRET_KEY and database)
     if DEPLOYMENT_READY:
-        if not database_url.startswith(("postgres://", "postgresql://")):
-            raise ImproperlyConfigured("Use a PostgreSQL DATABASE_URL on Vercel.")
-        database = dj_database_url.parse(database_url, conn_max_age=0)
-        options = database.setdefault("OPTIONS", {})
-        options.setdefault("sslmode", "require")
-        options["prepare_threshold"] = None
-        database["DISABLE_SERVER_SIDE_CURSORS"] = True
         DATABASES = {"default": database}
     else:
         # Allow framework discovery, but never accept requests with transient state.
